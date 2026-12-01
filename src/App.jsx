@@ -1590,7 +1590,7 @@ function TutorialScreen({ vizMode, onDismiss, onDisplayToggle }) {
         instruction: vizMode === "peaks_only"
           ? "Welcome, and thank you for participating!\n\nIn this study, you will be shown chromatograms \u2014 graphs that display chemical signal intensity over time. An AI algorithm has already attempted to detect peaks and their boundaries in each chromatogram.\n\nYour job is to review each AI-detected peak region and decide:\n\u2022 Is this actually a real peak, or a false detection?\n\u2022 If it is real, are the detected start and end boundaries correct?\n\nYou may edit a peak's boundaries, delete false detections, or add peaks the AI missed. Below is a practice chromatogram \u2014 complete each step before beginning the real task."
           : isToggleMode
-          ? "Welcome, and thank you for participating!\n\nIn this study, you will be shown chromatograms \u2014 graphs that display chemical signal intensity over time. An AI algorithm has already attempted to detect peaks and their boundaries in each chromatogram.\n\nYour job is to review each AI-detected peak and decide:\n\u2022 Is this actually a real peak, or a false detection?\n\u2022 If it is a real peak, are the detected start and end boundaries correct?\n\nAt first, the chart only shows WHERE the AI found peaks. Two extra pieces of information are available, and you can turn each one on or off whenever you like:\n\u2022 AI confidence \u2014 how sure the AI is about each detection\n\u2022 Threshold bars \u2014 for each AI-suggested peak, how far its prominence, width, height, signal-to-noise ratio and peak area are from the thresholds of the peak-detection algorithm.\n\nThis tutorial will show you how to use both switches. Below is a practice chromatogram with 3 AI detections \u2014 one is intentionally wrong. The tutorial will block you from progressing until you have completed the instructions for each step."
+          ? "Welcome, and thank you for participating!\n\nIn this study, you will be shown chromatograms \u2014 graphs that display chemical signal intensity over time. An AI algorithm has already attempted to detect peaks and their boundaries in each chromatogram.\n\nYour job is to review each AI-detected peak and decide:\n\u2022 Is this actually a real peak, or a false detection?\n\u2022 If it is a real peak, are the detected start and end boundaries correct?\n\nAt first, the chart only shows WHERE the AI found peaks. Two extra pieces of information are available, and you can turn each one on or off whenever you like:\n\u2022 AI confidence \u2014 how sure the AI is about each detection\n\u2022 Threshold bars \u2014 for each AI-suggested peak, how far its prominence, width, height, signal-to-noise ratio and peak area are from the thresholds of another peak-detection algorithm.\n\nThis tutorial will show you how to use both switches. Below is a practice chromatogram with 3 AI detections \u2014 one is intentionally wrong. The tutorial will block you from progressing until you have completed the instructions for each step."
           :"Welcome, and thank you for participating!\n\nIn this study, you will be shown chromatograms \u2014 graphs that display chemical signal intensity over time. An AI algorithm has already attempted to detect peaks in each chromatogram.\n\nYour job is to review each AI-detected peak and decide:\n\u2022 Is this actually a real peak, or a false detection?\n\u2022 If it is a real peak, are the detected start and end boundaries correct?\n\nYou may edit a peak's boundaries if they are wrong, delete false detections, or add peaks the AI missed. Below is a practice chromatogram with 3 AI detections \u2014 one is intentionally wrong. Complete each step of this tutorial before beginning the real task. The tutorial will block you from progressing until you have completed the instructions for each step.",
         task: null,
         isDone: true,
@@ -5217,7 +5217,7 @@ function ExpertStudy({ vizMode, participantName, prolificParams }) {
     setUploadStatus("uploading");
     setStage("pre_upload");
     try {
-      await uploadWithTimeout(obj, participantId);
+      await uploadWithTimeout(obj, obj.userName);
       setUploadStatus("success");
       setStage("break");
     } catch (err) {
@@ -5228,8 +5228,7 @@ function ExpertStudy({ vizMode, participantName, prolificParams }) {
 
   const handlePreDone = (questionnaire) => {
     const obj = {
-      participantName,
-      userName: participantId,
+      userName: participantName, // the ?name= value from the study link
       studyPart: "pre_questionnaire",
       visualizationMode: vizMode,
       prolificPid: prolificParams?.prolificPid ?? null,
@@ -5465,8 +5464,7 @@ function StudyFlow({ session }) {
   // document, then show the page directing them to part 3.
   const handlePostQuestionnaireDone = (questionnaire) => {
     const obj = {
-      participantName: session.participantName ?? null,
-      userName: session.userName,
+      userName: session.participantName ?? null, // the ?name= value from the study link
       studyPart: "post_questionnaire",
       visualizationMode: session.vizMode,
       prolificPid: session.prolificPid ?? null,
@@ -5655,7 +5653,8 @@ function StudyFlow({ session }) {
       // If the network stalls, show the Retry button instead of spinning forever
       // (a retry rewrites the same documents, so nothing is duplicated).
       await Promise.race([
-        uploadStudyResult(results, session.userName),
+        // user_toggle questionnaires carry their own userName (the ?name= value)
+        uploadStudyResult(results, results.studyPart === "post_questionnaire" ? results.userName : session.userName),
         new Promise((_, reject) => setTimeout(() => reject(new Error("Upload timed out")), 60000)),
       ]);
       setUploadStatus("success");
