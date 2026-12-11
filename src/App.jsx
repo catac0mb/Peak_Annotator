@@ -70,11 +70,13 @@ async function uploadStudyResult(exportObj, userName) {
   // turns NaN/Infinity into null — exactly what's in the raw JSON parts.
   const plain = JSON.parse(json);
   const condition = clean.condition ?? clean.vizMode ?? clean.visualizationMode ?? null;
-  // user_toggle only: which part of the study this document holds, copied to
-  // the top level so it's easy to query. Omitted for the other conditions.
-  const extraTopLevel = {
-    ...(clean.studyPart != null ? { studyPart: clean.studyPart } : {}),
-  };
+  // user_toggle only: PARTICIPANT_ID and the questionnaire answers are copied
+  // to the top of the Firestore document (they're also inside data). Omitted
+  // for the other conditions.
+  const leadingTopLevel = clean.PARTICIPANT_ID != null ? {
+    PARTICIPANT_ID: clean.PARTICIPANT_ID,
+    questionnaireResponses: clean.questionnaire?.responses ?? null,
+  } : {};
 
   // Stable id so Retry overwrites the same docs instead of duplicating.
   const sid = exportObj._uploadId || (exportObj._uploadId =
@@ -88,11 +90,11 @@ async function uploadStudyResult(exportObj, userName) {
   if (byteLength <= NATIVE_LIMIT && !hasNestedArray(plain)) {
     try {
       await setDoc(doc(db, "study_results", sid), {
+        ...leadingTopLevel,
         schema: "single-v1",
         submittedAt: new Date(),
         userName: userName ?? null,
         condition,
-        ...extraTopLevel,
         data: plain,
       });
       return sid;
@@ -114,11 +116,11 @@ async function uploadStudyResult(exportObj, userName) {
     })
   ));
   await setDoc(doc(db, "study_results", sid), {
+    ...leadingTopLevel,
     schema: "chunked-v1",
     submittedAt: new Date(),
     userName: userName ?? null,
     condition,
-    ...extraTopLevel,
     totalParts: parts.length,
     byteLength,
   });
@@ -1099,14 +1101,14 @@ function WelcomeScreen({ vizMode, onStart }) {
     <div style={{ fontFamily: "'IBM Plex Sans',system-ui,sans-serif", background: "linear-gradient(160deg,#f0f4ff 0%,#f8f9fb 40%,#faf5ff 100%)", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ maxWidth: 560, width: "100%", padding: 32 }}>
 
-        <h1 style={{ fontSize: 30, fontWeight: 800, color: "#1e293b", marginBottom: 6 }}>Welcome to the 2nd task of the study</h1>
+        <h1 style={{ fontSize: 30, fontWeight: 800, color: "#1e293b", marginBottom: 6 }}>Welcome to the Study</h1>
         <p style={{ color: "#64748b", fontSize: 14, marginBottom: 28, lineHeight: 1.6 }}>
           Thank you for participating! Please read the information below before continuing.
         </p>
 
         <div style={{ background: "#fff", borderRadius: 14, border: "1px solid #e5e7eb", padding: "24px 28px", marginBottom: 24, boxShadow: "0 2px 12px rgba(0,0,0,.05)" }}>
           <p style={{ margin: "0 0 14px 0", fontSize: 14, color: "#374151", lineHeight: 1.7 }}>
-            In this task, you will be annotating chromatogram data. Click the button below to load the task data, and then an <strong>interactive tutorial</strong> will begin automatically.
+            In this study, you will be annotating chromatogram data. Click the button below to load the study data, and then an <strong>interactive tutorial</strong> will begin automatically.
           </p>
           <div style={{ padding: "14px 18px", background: "#fef3c7", borderRadius: 10, border: "1px solid #fde68a", fontSize: 13, color: "#92400e", lineHeight: 1.6 }}>
             ⚠️ <strong>You may not begin the real task until you have successfully completed all tutorial steps.</strong>
@@ -1584,12 +1586,12 @@ function TutorialScreen({ vizMode, onDismiss, onDisplayToggle }) {
     // ── STEP: Welcome (all conditions) ──
     if (isAICondition) {
       allSteps.push({
-        title: "Welcome to the 2nd task of the study",
+        title: "Welcome to the Study",
         instruction: vizMode === "peaks_only"
-          ? "Welcome to the 2nd task of the study, and thank you for participating!\n\nIn this task, you will be shown chromatograms \u2014 graphs that display chemical signal intensity over time. An AI algorithm has already attempted to detect peaks and their boundaries in each chromatogram.\n\nYour job is to review each AI-detected peak region and decide:\n\u2022 Is this actually a real peak, or a false detection?\n\u2022 If it is real, are the detected start and end boundaries correct?\n\nYou may edit a peak's boundaries, delete false detections, or add peaks the AI missed. Below is a practice chromatogram \u2014 complete each step before beginning the real task."
+          ? "Welcome, and thank you for participating!\n\nIn this study, you will be shown chromatograms \u2014 graphs that display chemical signal intensity over time. An AI algorithm has already attempted to detect peaks and their boundaries in each chromatogram.\n\nYour job is to review each AI-detected peak region and decide:\n\u2022 Is this actually a real peak, or a false detection?\n\u2022 If it is real, are the detected start and end boundaries correct?\n\nYou may edit a peak's boundaries, delete false detections, or add peaks the AI missed. Below is a practice chromatogram \u2014 complete each step before beginning the real task."
           : isToggleMode
-          ? "Welcome to the 2nd task of the study, and thank you for participating!\n\nIn this task, you will be shown chromatograms \u2014 graphs that display chemical signal intensity over time. An AI algorithm has already attempted to detect peaks and their boundaries in each chromatogram.\n\nYour job is to review each AI-detected peak and decide:\n\u2022 Is this actually a real peak, or a false detection?\n\u2022 If it is a real peak, are the detected start and end boundaries correct?\n\nAt first, the chart only shows WHERE the AI found peaks. Two extra pieces of information are available, and you can turn each one on or off whenever you like:\n\u2022 AI confidence \u2014 how sure the AI is about each detection\n\u2022 Threshold bars \u2014 for each AI-suggested peak, how far its prominence, width, height, signal-to-noise ratio and peak area are from the thresholds of another peak-detection algorithm.\n\nThis tutorial will show you how to use both switches. Below is a practice chromatogram with 3 AI detections \u2014 one is intentionally wrong. The tutorial will block you from progressing until you have completed the instructions for each step."
-          :"Welcome to the 2nd task of the study, and thank you for participating!\n\nIn this task, you will be shown chromatograms \u2014 graphs that display chemical signal intensity over time. An AI algorithm has already attempted to detect peaks in each chromatogram.\n\nYour job is to review each AI-detected peak and decide:\n\u2022 Is this actually a real peak, or a false detection?\n\u2022 If it is a real peak, are the detected start and end boundaries correct?\n\nYou may edit a peak's boundaries if they are wrong, delete false detections, or add peaks the AI missed. Below is a practice chromatogram with 3 AI detections \u2014 one is intentionally wrong. Complete each step of this tutorial before beginning the real task. The tutorial will block you from progressing until you have completed the instructions for each step.",
+          ? "Welcome, and thank you for participating!\n\nIn this study, you will be shown chromatograms \u2014 graphs that display chemical signal intensity over time. An AI algorithm has already attempted to detect peaks and their boundaries in each chromatogram.\n\nYour job is to review each AI-detected peak and decide:\n\u2022 Is this actually a real peak, or a false detection?\n\u2022 If it is a real peak, are the detected start and end boundaries correct?\n\nAt first, the chart only shows WHERE the AI found peaks. Two extra pieces of information are available, and you can turn each one on or off whenever you like:\n\u2022 AI confidence \u2014 how sure the AI is about each detection\n\u2022 Threshold bars \u2014 for each AI-suggested peak, how far its prominence, width, height, signal-to-noise ratio and peak area are from the thresholds of another peak-detection algorithm.\n\nThis tutorial will show you how to use both switches. Below is a practice chromatogram with 3 AI detections \u2014 one is intentionally wrong. The tutorial will block you from progressing until you have completed the instructions for each step."
+          :"Welcome, and thank you for participating!\n\nIn this study, you will be shown chromatograms \u2014 graphs that display chemical signal intensity over time. An AI algorithm has already attempted to detect peaks in each chromatogram.\n\nYour job is to review each AI-detected peak and decide:\n\u2022 Is this actually a real peak, or a false detection?\n\u2022 If it is a real peak, are the detected start and end boundaries correct?\n\nYou may edit a peak's boundaries if they are wrong, delete false detections, or add peaks the AI missed. Below is a practice chromatogram with 3 AI detections \u2014 one is intentionally wrong. Complete each step of this tutorial before beginning the real task. The tutorial will block you from progressing until you have completed the instructions for each step.",
         task: null,
         isDone: true,
         feedback: null,
@@ -1597,7 +1599,7 @@ function TutorialScreen({ vizMode, onDismiss, onDisplayToggle }) {
     } else {
       allSteps.push({
         title: "Welcome to the Study",
-        instruction: "Welcome, and thank you for participating!\n\nIn this task, you will be shown chromatograms — graphs that display chemical signal intensity over time. A peak is a region where the signal rises above the baseline and then returns.\n\nYour job is to find every peak in each chromatogram and label its start (where the signal begins rising), apex (highest point), and end (where the signal returns to baseline).\n\nBelow is a practice chromatogram. Complete each step of this tutorial before beginning the real task. The tutorial will block you from progressing until you have completed the instructions for each step.",
+        instruction: "Welcome, and thank you for participating!\n\nIn this study, you will be shown chromatograms — graphs that display chemical signal intensity over time. A peak is a region where the signal rises above the baseline and then returns.\n\nYour job is to find every peak in each chromatogram and label its start (where the signal begins rising), apex (highest point), and end (where the signal returns to baseline).\n\nBelow is a practice chromatogram. Complete each step of this tutorial before beginning the real task. The tutorial will block you from progressing until you have completed the instructions for each step.",
         task: null,
         isDone: true,
         feedback: null,
@@ -1650,7 +1652,7 @@ function TutorialScreen({ vizMode, onDismiss, onDisplayToggle }) {
         });
         allSteps.push({
           title: "Understanding the Five Detection Criteria",
-          instruction: "Imagine you are working with a peak-detection algorithm that suggests peak detections for your review. That algorithm has a threshold for each of five features of a peak. For each peak the AI suggested, the threshold bars show how far that peak\u2019s features are from the algorithm\u2019s thresholds \u2014 above or below.\n\nThe five features are:\n\n\u2022 Prominence \u2014 how much the peak stands out above the signal around it. A prominent peak rises well above its neighbours; a low-prominence bump barely lifts above the baseline.\n\n\u2022 Width \u2014 how wide the peak is at half its height. Very narrow spikes are often electrical noise or artefacts.\n\n\u2022 Height \u2014 how high the peak apex rises above the baseline.\n\n\u2022 S/N (signal-to-noise ratio) \u2014 how large the peak is compared with the random noise in the baseline around it. A low S/N means the \u201cpeak\u201d could just be noise.\n\n\u2022 Peak Area \u2014 the area under the peak above the baseline. A real peak has meaningful area; a narrow noise spike has very little, even if it looks tall.\n\nYou decide whether each detection is a real peak \u2014 the bars are extra information to help you.\n\nThe next step shows you how to read the bars.",
+          instruction: "Imagine you are also working with another peak-detection algorithm. That algorithm has a threshold for each of five features of a peak. For each peak the AI suggested, the threshold bars show how far that peak\u2019s features are from the algorithm\u2019s thresholds \u2014 above or below.\n\nThe five features are:\n\n\u2022 Prominence \u2014 how much the peak stands out above the signal around it. A prominent peak rises well above its neighbours; a low-prominence bump barely lifts above the baseline.\n\n\u2022 Width \u2014 how wide the peak is at half its height. Very narrow spikes are often electrical noise or artefacts.\n\n\u2022 Height \u2014 how high the peak apex rises above the baseline.\n\n\u2022 S/N (signal-to-noise ratio) \u2014 how large the peak is compared with the random noise in the baseline around it. A low S/N means the \u201cpeak\u201d could just be noise.\n\n\u2022 Peak Area \u2014 the area under the peak above the baseline. A real peak has meaningful area; a narrow noise spike has very little, even if it looks tall.\n\nYou decide whether each detection is a real peak \u2014 the bars are extra information to help you.\n\nThe next step shows you how to read the bars.",
           task: null,
           isDone: true,
           feedback: null,
@@ -1828,8 +1830,8 @@ function TutorialScreen({ vizMode, onDismiss, onDisplayToggle }) {
       instruction: isToggleMode
         ? "Great job completing the tutorial! To summarize your task:\n\nFor each chromatogram, review every AI-detected peak and ask yourself: “Is this a real peak? Are its boundaries correct?”\n\n• If the peak is real and boundaries are correct — leave it as is\n• If the peak is real but boundaries are wrong — drag the handles to fix them\n• If the detection is not a real peak — click the red ✕ on its pill to delete it\n• If the AI missed a real peak — add it with “+ Add Peak”\n• Deleted peaks appear grayed out — click them to restore if needed\n\nThe AI DISPLAY OPTIONS bar above the chart is always available. The real task starts with both switches Off (location markers only). Click “AI confidence” to show or hide the confidence colors and scores, and click “Threshold bars” to show or hide how far the selected peak is above or below each detection threshold — each switch works on its own, and you can change them at any time.\n\nPlease annotate EVERY chromatogram. When you are done with one, click the large blue “Finish This Chromatogram & Start Next” button in the bar at the top of the screen. On the last chromatogram, that button becomes a green “Finish & Submit” button, which submits your annotations and takes you to a short final questionnaire. You cannot go back to a previous chromatogram, so take your time on each one.\n\nClick “Start Annotating” when you’re ready!"
         : isAICondition
-        ?"Great job completing the tutorial! To summarize your task:\n\nFor each chromatogram, review every AI-detected peak and ask yourself: \u201cIs this a real peak? Are its boundaries correct?\u201d\n\n\u2022 If the peak is real and boundaries are correct \u2014 leave it as is\n\u2022 If the peak is real but boundaries are wrong \u2014 drag the handles to fix them\n\u2022 If the detection is not a real peak \u2014 click the red \u2715 on its pill to delete it\n\u2022 If the AI missed a real peak \u2014 add it with \u201c+ Add Peak\u201d\n\u2022 Deleted peaks appear grayed out \u2014 click them to restore if needed\n\nWhen you are done with a chromatogram, click the large blue \u201cFinish This Chromatogram & Start Next\u201d button in the bar at the top of the screen to move on to the next one.\n\n\u26a0\ufe0f IMPORTANT \u2014 YOU DO NOT HAVE TO ANNOTATE EVERY CHROMATOGRAM. There are many chromatograms in this task, and you are not expected to get through all of them. As soon as you no longer feel like annotating, you should stop and move on to the surveys \u2014 this is completely fine and expected.\n\nTo do that, click the grey button in that same top bar, just to the left of the blue \u201cFinish This Chromatogram & Start Next\u201d button. It reads \u201cI don\u2019t feel like annotating anymore \u2014 take me to the surveys.\u201d You can click it at any time, after any chromatogram, to jump straight to the surveys.\n\nYou\u2019ll then complete three short surveys. Click \u201cStart Annotating\u201d when you\u2019re ready!"
-        : "Great job completing the tutorial! To summarize your task:\n\nFor each chromatogram, find every peak and label its start, apex, and end boundaries using \u201c+ Add Peak\u201d and the drag handles.\n\nA peak is a region where the signal rises clearly above the baseline and then returns. Use zoom and pan to inspect the chromatogram carefully.\n\n\u2022 Use the \u2715 button on a peak pill to delete it, or select it and click Delete Peak Annotation\n\u2022 Deleted peaks appear grayed out \u2014 click them to restore if needed\n\nWhen you are done with a chromatogram, click the large blue \u201cFinish This Chromatogram & Start Next\u201d button in the bar at the top of the screen to move on to the next one.\n\n\u26a0\ufe0f IMPORTANT \u2014 YOU DO NOT HAVE TO ANNOTATE EVERY CHROMATOGRAM. There are many chromatograms in this task, and you are not expected to get through all of them. As soon as you no longer feel like annotating, you should stop and move on to the surveys \u2014 this is completely fine and expected.\n\nTo do that, click the grey button in that same top bar, just to the left of the blue \u201cFinish This Chromatogram & Start Next\u201d button. It reads \u201cI don\u2019t feel like annotating anymore \u2014 take me to the surveys.\u201d You can click it at any time, after any chromatogram, to jump straight to the surveys.\n\nYou\u2019ll then complete three short surveys. Click \u201cStart Annotating\u201d when you\u2019re ready!",
+        ?"Great job completing the tutorial! To summarize your task:\n\nFor each chromatogram, review every AI-detected peak and ask yourself: \u201cIs this a real peak? Are its boundaries correct?\u201d\n\n\u2022 If the peak is real and boundaries are correct \u2014 leave it as is\n\u2022 If the peak is real but boundaries are wrong \u2014 drag the handles to fix them\n\u2022 If the detection is not a real peak \u2014 click the red \u2715 on its pill to delete it\n\u2022 If the AI missed a real peak \u2014 add it with \u201c+ Add Peak\u201d\n\u2022 Deleted peaks appear grayed out \u2014 click them to restore if needed\n\nWhen you are done with a chromatogram, click the large blue \u201cFinish This Chromatogram & Start Next\u201d button in the bar at the top of the screen to move on to the next one.\n\n\u26a0\ufe0f IMPORTANT \u2014 YOU DO NOT HAVE TO ANNOTATE EVERY CHROMATOGRAM. There are many chromatograms in this study, and you are not expected to get through all of them. As soon as you no longer feel like annotating, you should stop and move on to the surveys \u2014 this is completely fine and expected.\n\nTo do that, click the grey button in that same top bar, just to the left of the blue \u201cFinish This Chromatogram & Start Next\u201d button. It reads \u201cI don\u2019t feel like annotating anymore \u2014 take me to the surveys.\u201d You can click it at any time, after any chromatogram, to jump straight to the surveys.\n\nYou\u2019ll then complete three short surveys. Click \u201cStart Annotating\u201d when you\u2019re ready!"
+        : "Great job completing the tutorial! To summarize your task:\n\nFor each chromatogram, find every peak and label its start, apex, and end boundaries using \u201c+ Add Peak\u201d and the drag handles.\n\nA peak is a region where the signal rises clearly above the baseline and then returns. Use zoom and pan to inspect the chromatogram carefully.\n\n\u2022 Use the \u2715 button on a peak pill to delete it, or select it and click Delete Peak Annotation\n\u2022 Deleted peaks appear grayed out \u2014 click them to restore if needed\n\nWhen you are done with a chromatogram, click the large blue \u201cFinish This Chromatogram & Start Next\u201d button in the bar at the top of the screen to move on to the next one.\n\n\u26a0\ufe0f IMPORTANT \u2014 YOU DO NOT HAVE TO ANNOTATE EVERY CHROMATOGRAM. There are many chromatograms in this study, and you are not expected to get through all of them. As soon as you no longer feel like annotating, you should stop and move on to the surveys \u2014 this is completely fine and expected.\n\nTo do that, click the grey button in that same top bar, just to the left of the blue \u201cFinish This Chromatogram & Start Next\u201d button. It reads \u201cI don\u2019t feel like annotating anymore \u2014 take me to the surveys.\u201d You can click it at any time, after any chromatogram, to jump straight to the surveys.\n\nYou\u2019ll then complete three short surveys. Click \u201cStart Annotating\u201d when you\u2019re ready!",
       task: null,
       isDone: true,
       feedback: null,
@@ -3769,7 +3771,7 @@ function AnnotationScreen({ datasets, vizMode, userName, prolificParams, onStudy
             </h2>
             {isToggleMode ? (<>
               <p style={{ fontSize: 13.5, color: "#334155", lineHeight: 1.6, margin: "0 0 10px" }}>
-                This <strong>ends this task immediately</strong>. It skips the <strong>remaining chromatograms</strong> and the <strong>rest of the study</strong>. Please do not quit unless you must.
+                This <strong>ends this task immediately</strong>. It skips the <strong>remaining chromatograms</strong> and the <strong>final questionnaire</strong>. Your data so far will still be saved.
               </p>
               <p style={{ fontSize: 13.5, color: "#334155", lineHeight: 1.6, margin: "0 0 18px" }}>
                 Only use this if you need to <strong>back out of the study</strong>. Otherwise, please go back and continue annotating the remaining chromatograms.
@@ -4797,15 +4799,28 @@ function CompletionScreen({ status, onRetry, expertStudy = false }) {
   const PROLIFIC_CODE = "CEJ155DD";
   return (
     <div style={{ fontFamily: "'IBM Plex Sans',system-ui,sans-serif", background: "linear-gradient(160deg,#f0f4ff 0%,#f8f9fb 40%,#faf5ff 100%)", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ maxWidth: 480, width: "100%", textAlign: "center", padding: 32 }}>
+      <div style={{ maxWidth: expertStudy ? 600 : 480, width: "100%", textAlign: "center", padding: 32 }}>
 
-        {status === "uploading" && (
+        {status === "uploading" && expertStudy && (
+          <>
+            <div style={{ fontSize: 44, marginBottom: 16 }}>⏳</div>
+            <h1 style={{ fontSize: 28, fontWeight: 800, color: "#1e293b", marginBottom: 12 }}>Saving your results…</h1>
+            <p style={{ fontSize: 18, color: "#334155", lineHeight: 1.6, margin: "0 0 14px" }}>
+              This usually takes <strong>around a minute</strong>. Please wait on this page — you can proceed to the 3rd and final task of the study once your results have been saved.
+            </p>
+            <p style={{ fontSize: 17, color: "#92400e", background: "#fef3c7", border: "1.5px solid #fcd34d", borderRadius: 12, padding: "12px 16px", lineHeight: 1.5, margin: 0, fontWeight: 600 }}>
+              ⚠️ Please do not close or reload this tab while your results are saving.
+            </p>
+          </>
+        )}
+
+        {status === "uploading" && !expertStudy && (
           <>
             <div style={{ fontSize: 40, marginBottom: 16 }}>⏳</div>
             <h1 style={{ fontSize: 24, fontWeight: 800, color: "#1e293b", marginBottom: 8 }}>Saving your results…</h1>
             <p style={{ fontSize: 15, color: "#64748b", lineHeight: 1.6 }}>
               Please <strong>do not close this tab</strong> while your data is being uploaded.
-              {!expertStudy && " Your completion code will appear here once saving is complete."}
+              {" Your completion code will appear here once saving is complete."}
             </p>
           </>
         )}
@@ -4908,9 +4923,9 @@ function ConsentScreen({ onConsent }) {
           We invite you to participate in a research study being conducted by investigators at Washington University in St. Louis.
         </P>
 
-        <H>What is this task about?</H>
+        <H>What is this study about?</H>
         <P>
-          This task examines how people interact with data visualization when labeling features in line graphs. You will complete an online data-labeling task using an interactive web-based interface.
+          This study examines how people interact with data visualization when labeling features in line graphs. You will complete an online data-labeling task using an interactive web-based interface.
         </P>
 
         <H>What will I be asked to do?</H>
@@ -4955,7 +4970,7 @@ function ConsentScreen({ onConsent }) {
 
         <div style={{ marginTop: 22, padding: "16px 18px", background: "#f8fafc", border: "1px solid #e5e7eb", borderRadius: 12 }}>
           <p style={{ fontSize: 13.5, color: "#334155", lineHeight: 1.6, margin: "0 0 14px", fontWeight: 600 }}>
-            By clicking &ldquo;I agree to participate&rdquo; below, you confirm that you have read and understood the information above, that you are at least 18 years old, and that you voluntarily agree to take part in this task.
+            By clicking &ldquo;I agree to participate&rdquo; below, you confirm that you have read and understood the information above, that you are at least 18 years old, and that you voluntarily agree to take part in this study.
           </p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <button onClick={onConsent} data-track="consent_agree"
@@ -4991,71 +5006,57 @@ function ConsentScreen({ onConsent }) {
 // Add or remove lines freely; the page grows to fit. Every upload also stores
 // the question text next to each answer, so the data stays readable even if
 // you change the wording later.
-const PRE_QUESTIONNAIRE = {
-  title: "Questionnaire",
-  intro: "Before the next task, please answer the following questions in your own words.",
-  questions: [
-    { id: "pre_q1_zoom_comparison", text: "How does the zoom interface that you regularly use compare to the options in the study?", required: true },
-    { id: "pre_q2_daily_workflow", text: "Which zoom interaction would you actually want in your daily workflow?", required: true },
-    { id: "pre_q3_small_peak_confidence", text: "Which gave you the greatest confidence that you had not overlooked a small peak?", required: true },
-    { id: "pre_q4_sense_of_location", text: "Which made it easiest to preserve a sense of where you were in the chromatogram?", required: true },
-    { id: "pre_q5_speed", text: "Which do you think would speed up your workflow?", required: true },
-    { id: "pre_q6_reliability", text: "Which do you think would make your analysis and review more reliable?", required: true },
-    { id: "pre_q7_comments", text: "Do you have any comments or questions for us?", required: false },
-  ],
-};
-
 const POST_QUESTIONNAIRE = {
-  title: "Second Questionnaire",
-  intro: "Thank you for annotating the chromatograms. Please answer the following questions in your own words before proceeding to the 3rd task.",
+  title: "Questionnaire",
+  intro: "Thank you for annotating the chromatograms. Please answer the following questions in your own words.",
   questions: [
     { id: "post_q1_approach_change", required: true,
       text: "How did having the AI-generated peak tags change the way you approached the task (compared to the zoom study)?",
       subQuestions: [
-        { id: "post_q1a_inspect_differently", required: true, text: "Did you inspect the chromatogram differently than when you were tagging without AI?" },
-        { id: "post_q1b_more_or_less_attention", required: true, text: "Were there things you paid more or less attention to?" },
+        { id: "post_q1a_inspect_differently", required: false, text: "Did you inspect the chromatogram differently than when you were tagging without AI?" },
+        { id: "post_q1b_more_or_less_attention", required: false, text: "Were there things you paid more or less attention to?" },
       ] },
     { id: "post_q2_accept_or_question", required: true,
       text: "How did you decide whether to accept or question an AI-generated tag?",
       subQuestions: [
-        { id: "post_q2a_visual_suspicion", required: true, text: "Was there something visually that made you suspicious?" },
-        { id: "post_q2b_peaks_double_checked", required: true, text: "Were there particular kinds of peaks where you were more likely to double-check the AI?" },
+        { id: "post_q2a_visual_suspicion", required: false, text: "Was there something visually that made you suspicious?" },
+        { id: "post_q2b_peaks_double_checked", required: false, text: "Were there particular kinds of peaks where you were more likely to double-check the AI?" },
       ] },
     { id: "post_q3_more_information", required: true,
       text: "Were there times when you wanted more information before deciding whether the AI was correct?",
       subQuestions: [
-        { id: "post_q3a_example", required: true, text: "Can you remember a particular example?" },
-        { id: "post_q3b_trying_to_determine", required: true, text: "What were you trying to determine?" },
-        { id: "post_q3c_helpful_information", required: true, text: "What information would have helped you make that decision?" },
+        { id: "post_q3a_example", required: false, text: "Can you remember a particular example?" },
+        { id: "post_q3b_trying_to_determine", required: false, text: "What were you trying to determine?" },
+        { id: "post_q3c_helpful_information", required: false, text: "What information would have helped you make that decision?" },
       ] },
     { id: "post_q4_confidence_usefulness", required: true,
       text: "You had the option to view the AI’s confidence. How useful was that information?",
       subQuestions: [
-        { id: "post_q4a_when_looked", required: true, text: "When, if ever, did you look at it?" },
-        { id: "post_q4b_what_it_told_you", required: true, text: "What did the confidence value tell you?" },
-        { id: "post_q4c_changed_actions", required: true, text: "Did it ever change what you did?" },
-        { id: "post_q4d_low_confidence_point", required: true, text: "Was there a point at which the confidence was low enough that you felt you needed to inspect the peak more carefully?" },
-        { id: "post_q4e_high_confidence_point", required: true, text: "Was there a point at which it was high enough that you were comfortable accepting the AI’s judgment?" },
+        { id: "post_q4a_when_looked", required: false, text: "When, if ever, did you look at it?" },
+        { id: "post_q4b_what_it_told_you", required: false, text: "What did the confidence value tell you?" },
+        { id: "post_q4c_changed_actions", required: false, text: "Did it ever change what you did?" },
+        { id: "post_q4d_low_confidence_point", required: false, text: "Was there a point at which the confidence was low enough that you felt you needed to inspect the peak more carefully?" },
+        { id: "post_q4e_high_confidence_point", required: false, text: "Was there a point at which it was high enough that you were comfortable accepting the AI’s judgment?" },
       ] },
     { id: "post_q5_parameter_usefulness", required: true,
       text: "You also had the option to view the parameter/threshold information. How useful was that?",
       subQuestions: [
-        { id: "post_q5a_used_to_understand", required: true, text: "What did you use it to understand?" },
-        { id: "post_q5b_presentation_clarity", required: true, text: "Was the information presented in a way that made sense to you?" },
-        { id: "post_q5c_important_parameters", required: true, text: "Were there particular parameters that mattered more than others?" },
-        { id: "post_q5d_changed_decision", required: true, text: "Did seeing that information ever change your decision?" },
+        { id: "post_q5a_used_to_understand", required: false, text: "What did you use it to understand?" },
+        { id: "post_q5b_presentation_clarity", required: false, text: "Was the information presented in a way that made sense to you?" },
+        { id: "post_q5c_important_parameters", required: false, text: "Were there particular parameters that mattered more than others?" },
+        { id: "post_q5d_changed_decision", required: false, text: "Did seeing that information ever change your decision?" },
       ] },
     { id: "post_q6_confidence_vs_parameters", required: true,
       text: "Between confidence and the parameter information, were there situations where you preferred one over the other? Why?" },
     { id: "post_q7_missing_explanation", required: true,
       text: "Was there anything you wanted to know about an AI-generated tag that neither of these explanations told you?" },
-    { id: "post_q8_comments", required: true,
+    { id: "post_q8_comments", required: false,
       text: "Do you have any comments or questions for us?" },
   ],
 };
 
-// Link to part 3 of the study. The participant id generated here is added as
-// ?name=… (e.g. https://tools.visualdata.wustl.edu/alpha/?name=c0de5b7e-…).
+// Link to part 3 of the study. The participant's PARTICIPANT_ID is passed on
+// as ?PARTICIPANT_ID=….
 // Leave "" to show the instruction as text only.
 const PART3_URL = "https://tools.visualdata.wustl.edu/alpha/";
 
@@ -5063,7 +5064,7 @@ function buildPart3Url(participantId) {
   if (!PART3_URL) return undefined;
   try {
     const u = new URL(PART3_URL);
-    if (participantId) u.searchParams.set("name", participantId);
+    if (participantId) u.searchParams.set("PARTICIPANT_ID", participantId);
     return u.toString();
   } catch {
     return PART3_URL;
@@ -5255,9 +5256,9 @@ function FreeTextQuestionnaire({ config, stepLabel, submitLabel = "Submit", onCo
   };
 
   const textareaStyle = (minHeight) => ({
-    width: "100%", minHeight, padding: "10px 12px", borderRadius: 8,
-    border: "1px solid #e5e7eb", fontSize: 13, fontFamily: "inherit",
-    color: "#374151", lineHeight: 1.5, resize: "vertical", boxSizing: "border-box", outline: "none",
+    width: "100%", minHeight, padding: "12px 14px", borderRadius: 10,
+    border: "1px solid #e5e7eb", fontSize: 16, fontFamily: "inherit",
+    color: "#1f2937", lineHeight: 1.55, resize: "vertical", boxSizing: "border-box", outline: "none",
     background: "#fff",
   });
   const missingBox = { border: "1.5px solid #fca5a5", background: "#fef2f2", borderRadius: 10, padding: "10px 12px" };
@@ -5275,17 +5276,17 @@ function FreeTextQuestionnaire({ config, stepLabel, submitLabel = "Submit", onCo
 
   return (
     <div style={{ fontFamily: "'IBM Plex Sans',system-ui,sans-serif", background: "linear-gradient(160deg,#f0f4ff 0%,#f8f9fb 40%,#faf5ff 100%)", minHeight: "100vh", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "40px 20px" }}>
-      <div style={{ maxWidth: 720, width: "100%", background: "#fff", borderRadius: 16, padding: "32px 36px", boxShadow: "0 4px 24px rgba(0,0,0,.08)" }}>
+      <div style={{ maxWidth: 860, width: "100%", background: "#fff", borderRadius: 16, padding: "40px 48px", boxShadow: "0 4px 24px rgba(0,0,0,.08)" }}>
         {restored && (
-          <div style={{ padding: "10px 14px", background: "#ecfdf5", border: "1px solid #6ee7b7", borderRadius: 10, fontSize: 13, color: "#065f46", marginBottom: 14, lineHeight: 1.5 }}>
+          <div style={{ padding: "10px 14px", background: "#ecfdf5", border: "1px solid #6ee7b7", borderRadius: 10, fontSize: 16, color: "#065f46", marginBottom: 14, lineHeight: 1.5 }}>
             Welcome back — your answers so far have been restored.
           </div>
         )}
-        <LeaveWarningNotice style={{ marginBottom: 18 }} />
-        {stepLabel && <div style={{ fontSize: 11, color: "#94a3b8", fontWeight: 600, textTransform: "uppercase", letterSpacing: .5, marginBottom: 6 }}>{stepLabel}</div>}
-        <h1 style={{ fontSize: 24, fontWeight: 800, color: "#1e293b", marginTop: 0, marginBottom: 4 }}>{config.title}</h1>
+        <LeaveWarningNotice style={{ marginBottom: 22, fontSize: 16 }} />
+        {stepLabel && <div style={{ fontSize: 13, color: "#94a3b8", fontWeight: 600, textTransform: "uppercase", letterSpacing: .5, marginBottom: 6 }}>{stepLabel}</div>}
+        <h1 style={{ fontSize: 32, fontWeight: 800, color: "#1e293b", marginTop: 0, marginBottom: 8 }}>{config.title}</h1>
         {config.intro && (
-          <p style={{ fontSize: 14, color: "#64748b", marginBottom: 24, lineHeight: 1.5 }}>{config.intro}</p>
+          <p style={{ fontSize: 18, color: "#475569", marginBottom: 30, lineHeight: 1.55 }}>{config.intro}</p>
         )}
 
         {config.questions.map((q, idx) => {
@@ -5293,25 +5294,25 @@ function FreeTextQuestionnaire({ config, stepLabel, submitLabel = "Submit", onCo
           const mainMissing = attempted && main.required && isBlank(q.id);
           const subs = flat.filter(f => f.parentId === q.id);
           return (
-            <div key={q.id} style={{ marginBottom: 26 }}>
+            <div key={q.id} style={{ marginBottom: 34 }}>
               <div style={mainMissing ? missingBox : undefined}>
-                <div style={{ fontSize: 13.5, color: "#374151", lineHeight: 1.5, marginBottom: 8, fontWeight: 600 }}>
-                  <span style={{ color: "#94a3b8", fontSize: 11, marginRight: 6 }}>{idx + 1}.</span>
+                <div style={{ fontSize: 19, color: "#111827", lineHeight: 1.5, marginBottom: 10, fontWeight: 600 }}>
+                  <span style={{ color: "#64748b", fontSize: 17, marginRight: 8 }}>{idx + 1}.</span>
                   {q.text}{main.required && <span style={{ color: "#dc2626", marginLeft: 2 }}>*</span>}
                 </div>
-                {renderBox(main, 100)}
+                {renderBox(main, 120)}
               </div>
               {subs.length > 0 && (
-                <div style={{ marginTop: 12, marginLeft: 22, paddingLeft: 14, borderLeft: "3px solid #e0e7ff" }}>
+                <div style={{ marginTop: 16, marginLeft: 24, paddingLeft: 18, borderLeft: "3px solid #c7d2fe" }}>
                   {subs.map(s => {
                     const subMissing = attempted && s.required && isBlank(s.id);
                     return (
-                      <div key={s.id} style={{ marginBottom: 14, ...(subMissing ? missingBox : {}) }}>
-                        <div style={{ fontSize: 13, color: "#475569", lineHeight: 1.5, marginBottom: 6 }}>
-                          <span style={{ color: "#94a3b8", fontSize: 11, marginRight: 6 }}>{s.label.slice(-1)}.</span>
+                      <div key={s.id} style={{ marginBottom: 18, ...(subMissing ? missingBox : {}) }}>
+                        <div style={{ fontSize: 17, color: "#1f2937", lineHeight: 1.5, marginBottom: 8 }}>
+                          <span style={{ color: "#64748b", fontSize: 16, marginRight: 8 }}>{s.label.slice(-1)}.</span>
                           {s.text}{s.required && <span style={{ color: "#dc2626", marginLeft: 2 }}>*</span>}
                         </div>
-                        {renderBox(s, 64)}
+                        {renderBox(s, 80)}
                       </div>
                     );
                   })}
@@ -5322,7 +5323,7 @@ function FreeTextQuestionnaire({ config, stepLabel, submitLabel = "Submit", onCo
         })}
 
         {attempted && missing.length > 0 && (
-          <div style={{ marginTop: 8, padding: "12px 16px", background: "#fef2f2", border: "1px solid #fca5a5", borderRadius: 10, fontSize: 13, color: "#b91c1c", lineHeight: 1.6 }}>
+          <div style={{ marginTop: 8, padding: "12px 16px", background: "#fef2f2", border: "1px solid #fca5a5", borderRadius: 10, fontSize: 16, color: "#b91c1c", lineHeight: 1.6 }}>
             Please answer the following {missing.length === 1 ? "question" : "questions"} before submitting:
             <ul style={{ margin: "6px 0 0", paddingLeft: 20 }}>
               {missing.map(q => (
@@ -5333,7 +5334,7 @@ function FreeTextQuestionnaire({ config, stepLabel, submitLabel = "Submit", onCo
         )}
 
         <button onClick={submit} data-track="free_text_questionnaire_submit"
-          style={{ width: "100%", padding: "14px", borderRadius: 12, border: "none", background: "#1e40af", color: "#fff", fontSize: 15, fontWeight: 700, cursor: "pointer", marginTop: 16 }}>
+          style={{ width: "100%", padding: "18px", borderRadius: 12, border: "none", background: "#1e40af", color: "#fff", fontSize: 18, fontWeight: 700, cursor: "pointer", marginTop: 18 }}>
           {submitLabel}
         </button>
       </div>
@@ -5357,7 +5358,7 @@ function TaskBreakScreen({ nextTaskLabel, detail, onProceed, href, onLinkClick, 
 
         <div style={{ background: "#fff", borderRadius: 14, border: "1px solid #e5e7eb", padding: "22px 26px", marginBottom: 16, boxShadow: "0 2px 12px rgba(0,0,0,.05)" }}>
           <p style={{ margin: "0 0 10px", fontSize: 15, color: "#1e293b", lineHeight: 1.6, fontWeight: 700 }}>
-            You may take a 10 minute break before proceeding to the {nextTaskLabel} if you need one.
+            You may take a break before proceeding to the {nextTaskLabel} if you need one.
           </p>
           {detail && <p style={{ margin: 0, fontSize: 14, color: "#475569", lineHeight: 1.6 }}>{detail}</p>}
         </div>
@@ -5421,76 +5422,112 @@ function WelcomeBackScreen({ onContinue, busy, error, onRetryLoad }) {
   );
 }
 
-// user_toggle study flow, part 1: questionnaire → upload → break page →
-// (button) tutorial + annotation (StudyFlow, which then runs the final
-// questionnaire and the part-3 page). The chromatograms are loaded in the
-// background while the participant fills in the questionnaire.
-function ExpertStudy({ vizMode, prolificParams }) {
-  // Saved progress from an earlier visit in this browser (read once).
+// First page of the user_toggle study (before the task data is loaded).
+function ExpertWelcomeScreen({ onLoad, loading, error }) {
+  return (
+    <div style={{ fontFamily: "'IBM Plex Sans',system-ui,sans-serif", background: "linear-gradient(160deg,#f0f4ff 0%,#f8f9fb 40%,#faf5ff 100%)", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "40px 20px" }}>
+      <div style={{ maxWidth: 760, width: "100%" }}>
+        <h1 style={{ fontSize: 44, fontWeight: 800, color: "#1e293b", margin: "0 0 18px", lineHeight: 1.15 }}>Welcome to the 2nd task of the study</h1>
+        <p style={{ fontSize: 20, color: "#475569", margin: "0 0 26px", lineHeight: 1.5 }}>
+          Click below to load the task’s data. A short interactive tutorial will start first.
+        </p>
+        <div style={{ padding: "18px 22px", background: "#fef3c7", border: "1.5px solid #fcd34d", borderRadius: 14, fontSize: 18, color: "#92400e", lineHeight: 1.6, marginBottom: 26 }}>
+          ⚠️ <strong>Please keep this tab open until you see the tutorial screen.</strong> If you close or reload it during the study, your results might not be saved.
+        </div>
+        {error && (
+          <div style={{ padding: "12px 16px", background: "#fef2f2", border: "1px solid #fca5a5", borderRadius: 10, fontSize: 15, color: "#dc2626", marginBottom: 16, lineHeight: 1.5 }}>
+            The task’s data could not be loaded: {error}. Please check your internet connection and try again.
+          </div>
+        )}
+        <button onClick={loading ? undefined : onLoad} disabled={loading} data-track="load_task_data"
+          style={{ display: "block", width: "100%", padding: "22px", borderRadius: 14, border: "none", background: loading ? "#94a3b8" : "#273fa8", color: "#fff", fontSize: 22, fontWeight: 700, cursor: loading ? "wait" : "pointer", boxShadow: loading ? "none" : "0 6px 20px rgba(39,63,168,.25)" }}>
+          {loading ? "Loading the task’s data…" : error ? "Try again" : "Load the task’s data"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Shown when a user_toggle link has no PARTICIPANT_ID parameter.
+function MissingParticipantIdScreen() {
+  return (
+    <div style={{ fontFamily: "'IBM Plex Sans',system-ui,sans-serif", background: "linear-gradient(160deg,#f0f4ff 0%,#f8f9fb 40%,#faf5ff 100%)", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ maxWidth: 520, width: "100%", padding: 32 }}>
+        <div style={{ padding: "24px 28px", background: "#fef2f2", border: "1.5px solid #fca5a5", borderRadius: 14, fontSize: 16, color: "#dc2626", lineHeight: 1.7 }}>
+          <div style={{ fontSize: 22, marginBottom: 10 }}>⚠️ Invalid Study Link</div>
+          <p style={{ margin: "0 0 10px 0" }}>
+            This study link is missing your participant ID. Please use the exact link you were given for this part of the study.
+          </p>
+          <p style={{ margin: 0, fontSize: 14, color: "#991b1b" }}>
+            If you believe this is an error, contact us at{" "}
+            <a href="mailto:jcaitlin@wustl.edu" style={{ color: "#1e40af", fontWeight: 600 }}>jcaitlin@wustl.edu</a>.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// user_toggle study flow: welcome page → (load data) tutorial + annotation →
+// final questionnaire → one upload with everything → page directing them to
+// part 3 (the last three steps are run by StudyFlow).
+// participantId comes from the link's PARTICIPANT_ID parameter.
+function ExpertStudy({ vizMode, participantId, prolificParams }) {
+  // Saved progress from an earlier visit in this browser by the same
+  // participant (read once).
   const savedRef = useRef(undefined);
   if (savedRef.current === undefined) {
     const params = new URLSearchParams(window.location.search);
     if (params.get("reset") === "1") {
-      // &reset=1 — start a fresh participant, then drop the flag from the
-      // address bar so a later reload resumes normally.
+      // &reset=1 — discard saved progress, then drop the flag from the address
+      // bar so a later reload resumes normally.
       clearToggleProgress();
       params.delete("reset");
       const qs = params.toString();
       try { window.history.replaceState(null, "", window.location.pathname + (qs ? `?${qs}` : "") + window.location.hash); } catch { /* ignore */ }
     }
-    savedRef.current = loadToggleProgress(vizMode);
+    const p = loadToggleProgress(vizMode);
+    // Progress saved by a different participant on this computer is discarded.
+    if (p && p.participantId !== participantId) { clearToggleProgress(); savedRef.current = null; }
+    else savedRef.current = p;
   }
   const saved = savedRef.current;
 
-  // The participant id: generated here (a random UUID), used as userName in
-  // every upload and passed to part 3 as ?name=….
-  const participantId = useMemo(() => saved?.participantId || newUuid(), []);
+  const pendingRef = useRef(undefined);
+  if (pendingRef.current === undefined) pendingRef.current = saved ? readStored(TOGGLE_PENDING_KEY) : null;
+  const pending = pendingRef.current;
 
-  // stage: "pre_questionnaire" | "pre_upload" | "break" | "welcome_back" | "task"
-  const preResultsRef = useRef(saved?.stage === "pre_upload" ? readStored(TOGGLE_PENDING_KEY) : null);
-  const preDocIdRef = useRef(saved?.preDocId ?? null);
+  // stage: "welcome" | "welcome_back" | "task"
   const [stage, setStage] = useState(() => {
-    if (!saved) return "pre_questionnaire";
-    if (saved.stage === "pre_upload") return preResultsRef.current ? "pre_upload" : "pre_questionnaire";
-    if (saved.stage === "pre_questionnaire" || saved.stage === "break") return saved.stage;
+    if (!saved || saved.stage === "welcome") return "welcome";
     if (saved.stage === "task") return "welcome_back";
-    return "task"; // later stages (upload / final questionnaire / done) need no data loading
+    // Finished annotations missing from storage: back to the saved annotation task.
+    if (saved.stage === "post_questionnaire" && !pending?.annotationExport) return "welcome_back";
+    if (saved.stage === "upload" && !pending?.combined && !pending?.annotationExport) return "welcome_back";
+    return "task"; // final questionnaire / upload / done — no data loading needed
   });
-  const [uploadStatus, setUploadStatus] = useState("uploading");
-  const [session, setSession] = useState(() => {
-    if (!saved || stage !== "task") return null;
-    return {
-      userName: participantId, vizMode, datasets: [], ...prolificParams,
-      preQuestionnaireDocId: preDocIdRef.current,
-    };
-  });
+  const [session, setSession] = useState(() => (stage === "task"
+    ? { userName: participantId, participantId, vizMode, datasets: [], ...prolificParams }
+    : null));
   const [resume, setResume] = useState(() => {
-    if (!saved || stage !== "task") return null;
-    const pending = readStored(TOGGLE_PENDING_KEY);
-    if (saved.stage === "annotation_upload") {
-      // If the annotation upload can't be re-sent, fall back to the final questionnaire.
-      return pending ? { phase: "annotation_upload", pending } : { phase: "post_questionnaire", postDraft: saved.postDraft ?? null };
-    }
-    if (saved.stage === "post_upload") {
-      return pending
-        ? { phase: "complete", pending, annotationDocId: saved.annotationDocId ?? null }
-        : { phase: "post_questionnaire", postDraft: saved.postDraft ?? null, annotationDocId: saved.annotationDocId ?? null };
-    }
+    if (stage !== "task") return null;
     if (saved.stage === "done") return { phase: "done" };
-    return { phase: "post_questionnaire", postDraft: saved.postDraft ?? null, annotationDocId: saved.annotationDocId ?? null, restored: true };
+    if (saved.stage === "upload" && pending?.combined) return { phase: "complete", pending: pending.combined };
+    // Final questionnaire (also the fallback if an upload can't be re-sent).
+    return { phase: "post_questionnaire", annotationExport: pending?.annotationExport ?? null, postDraft: saved.postDraft ?? null };
   });
 
   // New participant: start a fresh saved-progress record.
   useEffect(() => {
     if (!saved) {
       clearToggleProgress();
-      saveToggleProgress({ participantId, vizMode, stage: "pre_questionnaire", createdAtIso: new Date().toISOString() });
+      saveToggleProgress({ participantId, vizMode, stage: "welcome", createdAtIso: new Date().toISOString() });
     }
   }, []);
 
-  // Leave warning for the whole study (turned off on the part-3 page / after quitting).
+  // Leave warning while the study is in progress (turned off on the part-3
+  // page / after quitting).
   useEffect(() => {
-    if (saved?.stage !== "done") setToggleLeaveGuard(true);
     const handler = (e) => {
       if (!toggleLeaveGuardOn) return undefined;
       e.preventDefault();
@@ -5500,11 +5537,14 @@ function ExpertStudy({ vizMode, prolificParams }) {
     window.addEventListener("beforeunload", handler);
     return () => { window.removeEventListener("beforeunload", handler); setToggleLeaveGuard(false); };
   }, []);
+  useEffect(() => {
+    if (stage !== "welcome" && saved?.stage !== "done") setToggleLeaveGuard(true);
+  }, [stage]);
 
-  const [data, setData] = useState({ datasets: null, error: null, loading: true });
+  const [data, setData] = useState({ datasets: null, error: null, loading: false });
   const loadData = useCallback(() => {
     setData({ datasets: null, error: null, loading: true });
-    loadExpertDatasets(EXPERT_DATA_URL)
+    return loadExpertDatasets(EXPERT_DATA_URL)
       .then(datasets => {
         const shuffled = [...datasets];
         for (let i = shuffled.length - 1; i > 0; i--) {
@@ -5512,62 +5552,23 @@ function ExpertStudy({ vizMode, prolificParams }) {
           [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
         }
         setData({ datasets: shuffled, error: null, loading: false });
+        return shuffled;
       })
-      .catch(e => setData({ datasets: null, error: e.message, loading: false }));
+      .catch(e => { setData({ datasets: null, error: e.message, loading: false }); return null; });
   }, []);
-  // Only needed before / during the annotation task.
-  useEffect(() => { if (stage !== "task") loadData(); }, []);
+  // Reopened mid-task: load the data in the background for the welcome-back page.
+  useEffect(() => { if (stage === "welcome_back") loadData(); }, []);
 
-  const doPreUpload = useCallback(async (obj) => {
-    setUploadStatus("uploading");
-    setStage("pre_upload");
-    try {
-      await uploadWithTimeout(obj, obj.userName);
-      preDocIdRef.current = obj._uploadId;
-      saveToggleProgress({ stage: "break", preDocId: obj._uploadId });
-      removeStored(TOGGLE_PENDING_KEY);
-      setUploadStatus("success");
-      setStage("break");
-    } catch (err) {
-      console.error("Firebase upload failed (pre-questionnaire):", err);
-      setUploadStatus("error");
-    }
-  }, []);
+  const buildSession = (datasets) => ({ userName: participantId, participantId, vizMode, datasets, ...prolificParams });
 
-  // Reopened during the questionnaire upload: send it again (same document id).
-  useEffect(() => {
-    if (stage === "pre_upload" && preResultsRef.current) doPreUpload(preResultsRef.current);
-  }, []);
-
-  const handlePreDone = (questionnaire) => {
-    const obj = {
-      userName: participantId,
-      studyPart: "pre_questionnaire",
-      visualizationMode: vizMode,
-      prolificPid: prolificParams?.prolificPid ?? null,
-      studyId: prolificParams?.studyId ?? null,
-      sessionId: prolificParams?.sessionId ?? null,
-      questionnaire,
-    };
-    obj._uploadId = newUuid(); // fixed now, so a re-send after reopening overwrites, not duplicates
-    preResultsRef.current = obj;
-    writeStored(TOGGLE_PENDING_KEY, obj);
-    saveToggleProgress({ stage: "pre_upload", preDraft: null });
-    doPreUpload(obj);
-  };
-
-  const startTask = () => {
-    if (!data.datasets) return;
-    saveToggleProgress({ stage: "task", datasetOrder: data.datasets.map(d => d.name) });
+  // Welcome page button: load the data, then go straight into the tutorial.
+  const loadAndStart = async () => {
+    const datasets = data.datasets || await loadData();
+    if (!datasets) return;
+    saveToggleProgress({ stage: "task", datasetOrder: datasets.map(d => d.name) });
     removeStored(TOGGLE_ANNOTATION_KEY);
-    setSession({
-      userName: participantId,
-      vizMode,
-      datasets: data.datasets,
-      ...prolificParams,
-      // Firestore document id of the pre-questionnaire, to join the uploads later
-      preQuestionnaireDocId: preDocIdRef.current,
-    });
+    removeStored(TOGGLE_PENDING_KEY);
+    setSession(buildSession(datasets));
     setResume(null);
     setStage("task");
   };
@@ -5583,39 +5584,13 @@ function ExpertStudy({ vizMode, prolificParams }) {
       removeStored(TOGGLE_ANNOTATION_KEY);
       annotation = null;
     }
-    setSession({
-      userName: participantId, vizMode, datasets, ...prolificParams,
-      preQuestionnaireDocId: preDocIdRef.current,
-    });
+    setSession(buildSession(datasets));
     setResume({ phase: "annotate", annotation });
     setStage("task");
   };
 
-  if (stage === "pre_questionnaire") {
-    return (
-      <FreeTextQuestionnaire config={PRE_QUESTIONNAIRE} submitLabel="Submit questionnaire" onComplete={handlePreDone}
-        initialDraft={saved?.preDraft} restored={!!saved?.preDraft}
-        onDraftChange={(draft) => saveToggleProgress({ preDraft: draft })} />
-    );
-  }
-  if (stage === "pre_upload") {
-    return (
-      <CompletionScreen status={uploadStatus === "success" ? "uploading" : uploadStatus} expertStudy
-        onRetry={() => preResultsRef.current && doPreUpload(preResultsRef.current)} />
-    );
-  }
-  if (stage === "break") {
-    return (
-      <TaskBreakScreen
-        nextTaskLabel="2nd task of the study"
-        detail="When you are ready, click the button below. The 2nd task begins with a short interactive tutorial."
-        onProceed={startTask}
-        busy={!data.datasets}
-        busyLabel={data.error ? "Could not load the 2nd task — see above" : "Loading the 2nd task…"}
-        error={data.error}
-        onRetryLoad={loadData}
-      />
-    );
+  if (stage === "welcome") {
+    return <ExpertWelcomeScreen onLoad={loadAndStart} loading={data.loading} error={data.error} />;
   }
   if (stage === "welcome_back") {
     return <WelcomeBackScreen onContinue={continueResume} busy={!data.datasets} error={data.error} onRetryLoad={loadData} />;
@@ -5629,7 +5604,7 @@ export default function App() {
   const [session, setSession] = useState(null);
 
   // Parse all URL params once on load
-  const { prolificParams, urlCondition } = useMemo(() => {
+  const { prolificParams, urlCondition, participantId } = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
     // "user_toggle" / "user_toggle_features": AI peaks start as plain location markers; the participant
     // can switch the confidence display and the threshold bars on/off
@@ -5637,9 +5612,10 @@ export default function App() {
     // NASA-TLX / engagement / demographics surveys. Instead it runs:
     //   free-text questionnaire → break page → tutorial + annotation →
     //   free-text questionnaire → page directing them to part 3.
-    // A participant id is generated for each participant, saved as userName in
-    // every upload, and passed to part 3 as ?name=…. Progress is saved in the
-    // browser so a closed tab can be resumed (add &reset=1 to start fresh).
+    // It requires a PARTICIPANT_ID URL parameter, which is saved (as
+    // PARTICIPANT_ID and userName) in the upload and passed on to part 3.
+    // Progress is saved in the browser so a closed tab can be resumed
+    // (add &reset=1 to start fresh).
     const VALID_CONDITIONS = ["no_ai", "peaks_only", "confidence", "threshold_bars", "bars_only", "user_toggle", "user_toggle_features"];
     const c = params.get("condition");
     return {
@@ -5650,12 +5626,15 @@ export default function App() {
       },
       // null if the param is missing or not one of the four valid values
       urlCondition: VALID_CONDITIONS.includes(c) ? c : null,
+      // ?PARTICIPANT_ID=… (user_toggle only); null if missing or blank
+      participantId: (params.get("PARTICIPANT_ID") || "").trim() || null,
     };
   }, []);
 
   // user_toggle (expert) study: its own flow, starting with the questionnaire.
   if (isToggleCondition(urlCondition)) {
-    return <ExpertStudy vizMode={urlCondition} prolificParams={prolificParams} />;
+    if (!participantId) return <MissingParticipantIdScreen />;
+    return <ExpertStudy vizMode={urlCondition} participantId={participantId} prolificParams={prolificParams} />;
   }
 
   // The consent form is the first page of the study — except in the
@@ -5676,14 +5655,13 @@ export default function App() {
 
 // ── Study Flow (manages annotation → surveys → export) ──
 // `resume` (user_toggle only) restores a participant who reopened the study:
-//   { phase: "annotate", annotation }            — annotation task snapshot
-//   { phase: "annotation_upload", pending }      — re-send the annotation upload
-//   { phase: "post_questionnaire", postDraft }   — final questionnaire answers so far
-//   { phase: "complete", pending }               — re-send the final questionnaire
-//   { phase: "done" }                            — part-3 page
+//   { phase: "annotate", annotation }                              — annotation task snapshot
+//   { phase: "post_questionnaire", annotationExport, postDraft }   — finished annotations + answers so far
+//   { phase: "complete", pending }                                 — re-send the combined upload
+//   { phase: "done" }                                              — part-3 page
 function StudyFlow({ session, resume = null }) {
   // phase: "annotate" | "nasa_tlx" | "feedback" | "demographics" | "complete"
-  //   user_toggle adds: "annotation_upload" | "post_questionnaire"
+  //   user_toggle adds: "post_questionnaire"
   const [phase, setPhase] = useState(() => {
     if (!resume) return "annotate";
     return resume.phase === "done" ? "complete" : resume.phase;
@@ -5692,9 +5670,6 @@ function StudyFlow({ session, resume = null }) {
   // user_toggle: true if the participant used "Quit study" (then the part-3
   // page is not shown — just the upload confirmation).
   const [quitEarly, setQuitEarly] = useState(false);
-  // user_toggle: Firestore document id of the annotation upload, so the final
-  // questionnaire can point to it.
-  const annotationDocIdRef = useRef(resume?.annotationDocId ?? null);
   const [annotationResults, setAnnotationResults] = useState(null);
   const [nasaTlxResults, setNasaTlxResults] = useState(null);
   const [feedbackResults, setFeedbackResults] = useState(null);
@@ -5752,15 +5727,16 @@ function StudyFlow({ session, resume = null }) {
   };
 
   // user_toggle condition: no NASA-TLX, engagement/feedback, or demographics
-  // surveys — annotation results are uploaded directly, then the participant
-  // moves on to the final free-text questionnaire.
+  // surveys. The annotation results are held (and saved in the browser) while
+  // the participant fills in the questionnaire; then everything is uploaded
+  // together as one record.
+  const annotationExportRef = useRef(resume?.annotationExport ?? null);
   const finishWithoutSurveys = (annResults) => {
     const dt = annResults.displayToggles;
     const T = annResults._tracker;
-    const finalResults = {
-      ...annResults,
-      studyPart: "annotation",
-      preQuestionnaireDocId: session.preQuestionnaireDocId ?? null,
+    const { _tracker, ...annClean } = annResults;
+    const annotationExport = {
+      ...annClean,
       // If the participant closed and reopened the study during the task: when
       // the task first started, and one entry per resume (the closed time is
       // excluded from every timing; sessionStartedAtIso is shifted by it).
@@ -5795,34 +5771,20 @@ function StudyFlow({ session, resume = null }) {
         ...buildChromFlatColumns(annResults),
       },
     };
-    finalResults._uploadId = newUuid(); // fixed now, so a re-send after reopening overwrites, not duplicates
-    finalResultsRef.current = finalResults;
-    // Save the finished upload in the browser so it can be re-sent if the tab
-    // closes mid-upload. (If it doesn't fit, the annotation snapshot is kept
-    // instead and the participant would resume on their last chromatogram.)
-    const { _tracker, ...toStore } = finalResults;
-    if (writeStored(TOGGLE_PENDING_KEY, toStore)) {
+    annotationExportRef.current = annotationExport;
+    // Keep the finished annotations in the browser so they survive the tab
+    // being closed during the questionnaire. (If they don't fit, the annotation
+    // snapshot is kept instead and the participant would resume on their last
+    // chromatogram.)
+    if (writeStored(TOGGLE_PENDING_KEY, { annotationExport })) {
       removeStored(TOGGLE_ANNOTATION_KEY);
-      saveToggleProgress({ stage: "annotation_upload" });
+      saveToggleProgress({ stage: "post_questionnaire" });
     }
-    setUploadStatus("uploading");
-    setPhase("annotation_upload");
-    doUpload(finalResults);
+    setPhase("post_questionnaire");
   };
 
-  // user_toggle: once the annotations are saved, go to the final questionnaire.
-  useEffect(() => {
-    if (phase === "annotation_upload" && uploadStatus === "success") {
-      annotationDocIdRef.current = finalResultsRef.current?._uploadId ?? null;
-      saveToggleProgress({ stage: "post_questionnaire", annotationDocId: annotationDocIdRef.current });
-      removeStored(TOGGLE_PENDING_KEY);
-      removeStored(TOGGLE_ANNOTATION_KEY);
-      setPhase("post_questionnaire");
-    }
-  }, [phase, uploadStatus]);
-
-  // user_toggle: final questionnaire uploaded → part-3 page (no more leave
-  // warning). After quitting, the saved progress is cleared instead.
+  // user_toggle: upload finished → part-3 page (no more leave warning).
+  // After quitting, the saved progress is cleared instead.
   useEffect(() => {
     if (!isToggleStudy || phase !== "complete" || uploadStatus !== "success") return;
     if (quitEarly) {
@@ -5834,27 +5796,30 @@ function StudyFlow({ session, resume = null }) {
     setToggleLeaveGuard(false);
   }, [isToggleStudy, phase, uploadStatus, quitEarly]);
 
-  // user_toggle: final free-text questionnaire submitted → upload it as its own
-  // document, then show the page directing them to part 3.
+  // user_toggle: questionnaire submitted → ONE upload containing everything:
+  // PARTICIPANT_ID and the questionnaire answers first, then the annotation
+  // task data. Then the page directing them to part 3.
   const handlePostQuestionnaireDone = (questionnaire) => {
-    const obj = {
-      userName: session.userName, // the participant id generated for this participant
-      studyPart: "post_questionnaire",
-      visualizationMode: session.vizMode,
-      prolificPid: session.prolificPid ?? null,
-      studyId: session.studyId ?? null,
-      sessionId: session.sessionId ?? null,
-      preQuestionnaireDocId: session.preQuestionnaireDocId ?? null,
-      annotationDocId: annotationDocIdRef.current,
+    const { userName: _u, ...ann } = annotationExportRef.current || {};
+    const qFlat = {};
+    Object.entries(questionnaire.responses).forEach(([id, v]) => { qFlat[`questionnaire_${id}`] = v; });
+    const combined = {
+      PARTICIPANT_ID: session.participantId,
+      userName: session.userName,
       questionnaire,
+      ...ann,
+      flatSummary: { participant: session.participantId, ...(ann.flatSummary || {}), ...qFlat },
     };
-    obj._uploadId = newUuid();
-    finalResultsRef.current = obj;
-    writeStored(TOGGLE_PENDING_KEY, obj);
-    saveToggleProgress({ stage: "post_upload", postDraft: null });
+    combined._uploadId = newUuid(); // fixed now, so a re-send after reopening overwrites, not duplicates
+    finalResultsRef.current = combined;
+    if (!writeStored(TOGGLE_PENDING_KEY, { combined })) {
+      // Couldn't store the combined record — keep the annotations + answers instead.
+      writeStored(TOGGLE_PENDING_KEY, { annotationExport: annotationExportRef.current });
+    }
+    saveToggleProgress({ stage: "upload", postDraft: null });
     setUploadStatus("uploading");
     setPhase("complete");
-    doUpload(obj);
+    doUpload(combined);
   };
 
   const handleAnnotationDone = (results) => {
@@ -5888,12 +5853,11 @@ function StudyFlow({ session, resume = null }) {
 
     // Build partial export with whatever we have
     if (isToggleStudy) setQuitEarly(true);
+    const { _tracker: _t, ...annNoTracker } = annResults;
     const partialExport = {
-      ...annResults,
-      ...(isToggleStudy ? {
-        studyPart: "annotation",
-        preQuestionnaireDocId: session.preQuestionnaireDocId ?? null,
-      } : {}),
+      // user_toggle: PARTICIPANT_ID first; the questionnaire was skipped.
+      ...(isToggleStudy ? { PARTICIPANT_ID: session.participantId, questionnaire: null } : {}),
+      ...(isToggleStudy ? annNoTracker : annResults),
       quitEarly: true,
       quitPhase: phase,
       surveys: {},
@@ -5938,7 +5902,7 @@ function StudyFlow({ session, resume = null }) {
         console.error("Firebase upload failed (quit early):", err);
         setUploadStatus("error");
       });
-  }, [phase, annotationResults, nasaTlxResults, feedbackResults, session.userName, session.preQuestionnaireDocId, isToggleStudy]);
+  }, [phase, annotationResults, nasaTlxResults, feedbackResults, session.userName, session.participantId, isToggleStudy]);
 
   const handleDemographicsDone = async (demographicsResponses) => {
     // Build final export
@@ -6029,18 +5993,19 @@ function StudyFlow({ session, resume = null }) {
       // (a retry rewrites the same documents, so nothing is duplicated).
       await Promise.race([
         uploadStudyResult(results, session.userName),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Upload timed out")), 60000)),
+        // user_toggle's single combined upload can take around a minute.
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Upload timed out")), isToggleStudy ? 180000 : 60000)),
       ]);
       setUploadStatus("success");
     } catch (err) {
       console.error("Firebase upload failed:", err);
       setUploadStatus("error");
     }
-  }, [session.userName]);
+  }, [session.userName, isToggleStudy]);
 
   // user_toggle: reopened during an upload → send it again (same document id).
   useEffect(() => {
-    if ((resume?.phase === "annotation_upload" || resume?.phase === "complete") && resume.pending) {
+    if (resume?.phase === "complete" && resume.pending) {
       doUpload(resume.pending);
     }
   }, []);
@@ -6054,7 +6019,7 @@ function StudyFlow({ session, resume = null }) {
 
   // ── beforeunload guard: warn the user not to close the tab while uploading ──
   useEffect(() => {
-    if ((phase !== "complete" && phase !== "annotation_upload") || uploadStatus === "success") return;
+    if (phase !== "complete" || uploadStatus === "success") return;
     const handler = (e) => {
       e.preventDefault();
       // Modern browsers require returnValue to be set to show the dialog
@@ -6080,17 +6045,6 @@ function StudyFlow({ session, resume = null }) {
     return <DemographicsSurvey onComplete={handleDemographicsDone} onQuit={() => handleQuit()} />;
   }
   // ── user_toggle phases ──
-  if (phase === "annotation_upload") {
-    // Spinner / Retry while the annotations upload; on success the effect above
-    // moves straight on to the final questionnaire.
-    return (
-      <CompletionScreen
-        status={uploadStatus === "success" ? "uploading" : uploadStatus}
-        onRetry={() => finalResultsRef.current && doUpload(finalResultsRef.current)}
-        expertStudy
-      />
-    );
-  }
   if (phase === "post_questionnaire") {
     return (
       <FreeTextQuestionnaire config={POST_QUESTIONNAIRE} submitLabel="Submit questionnaire" onComplete={handlePostQuestionnaireDone}
