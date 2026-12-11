@@ -1101,7 +1101,7 @@ function WelcomeScreen({ vizMode, onStart }) {
     <div style={{ fontFamily: "'IBM Plex Sans',system-ui,sans-serif", background: "linear-gradient(160deg,#f0f4ff 0%,#f8f9fb 40%,#faf5ff 100%)", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ maxWidth: 560, width: "100%", padding: 32 }}>
 
-        <h1 style={{ fontSize: 30, fontWeight: 800, color: "#1e293b", marginBottom: 6 }}>Welcome to the Study</h1>
+        <h1 style={{ fontSize: 30, fontWeight: 800, color: "#1e293b", marginBottom: 6 }}>Welcome to the 2nd task of the study</h1>
         <p style={{ color: "#64748b", fontSize: 14, marginBottom: 28, lineHeight: 1.6 }}>
           Thank you for participating! Please read the information below before continuing.
         </p>
@@ -1590,8 +1590,8 @@ function TutorialScreen({ vizMode, onDismiss, onDisplayToggle }) {
         instruction: vizMode === "peaks_only"
           ? "Welcome, and thank you for participating!\n\nIn this study, you will be shown chromatograms \u2014 graphs that display chemical signal intensity over time. An AI algorithm has already attempted to detect peaks and their boundaries in each chromatogram.\n\nYour job is to review each AI-detected peak region and decide:\n\u2022 Is this actually a real peak, or a false detection?\n\u2022 If it is real, are the detected start and end boundaries correct?\n\nYou may edit a peak's boundaries, delete false detections, or add peaks the AI missed. Below is a practice chromatogram \u2014 complete each step before beginning the real task."
           : isToggleMode
-          ? "Welcome, and thank you for participating!\n\nIn this study, you will be shown chromatograms \u2014 graphs that display chemical signal intensity over time. An AI algorithm has already attempted to detect peaks and their boundaries in each chromatogram.\n\nYour job is to review each AI-detected peak and decide:\n\u2022 Is this actually a real peak, or a false detection?\n\u2022 If it is a real peak, are the detected start and end boundaries correct?\n\nAt first, the chart only shows WHERE the AI found peaks. Two extra pieces of information are available, and you can turn each one on or off whenever you like:\n\u2022 AI confidence \u2014 how sure the AI is about each detection\n\u2022 Threshold bars \u2014 for each AI-suggested peak, how far its prominence, width, height, signal-to-noise ratio and peak area are from the thresholds of another peak-detection algorithm.\n\nThis tutorial will show you how to use both switches. Below is a practice chromatogram with 3 AI detections \u2014 one is intentionally wrong. The tutorial will block you from progressing until you have completed the instructions for each step."
-          :"Welcome, and thank you for participating!\n\nIn this study, you will be shown chromatograms \u2014 graphs that display chemical signal intensity over time. An AI algorithm has already attempted to detect peaks in each chromatogram.\n\nYour job is to review each AI-detected peak and decide:\n\u2022 Is this actually a real peak, or a false detection?\n\u2022 If it is a real peak, are the detected start and end boundaries correct?\n\nYou may edit a peak's boundaries if they are wrong, delete false detections, or add peaks the AI missed. Below is a practice chromatogram with 3 AI detections \u2014 one is intentionally wrong. Complete each step of this tutorial before beginning the real task. The tutorial will block you from progressing until you have completed the instructions for each step.",
+          ? "Welcome, and thank you for participating!\n\nIn this task, you will be shown chromatograms \u2014 graphs that display chemical signal intensity over time. An AI algorithm has already attempted to detect peaks and their boundaries in each chromatogram.\n\nYour job is to review each AI-detected peak and decide:\n\u2022 Is this actually a real peak, or a false detection?\n\u2022 If it is a real peak, are the detected start and end boundaries correct?\n\nAt first, the chart only shows WHERE the AI found peaks. Two extra pieces of information are available, and you can turn each one on or off whenever you like:\n\u2022 AI confidence \u2014 how sure the AI is about each detection\n\u2022 Threshold bars \u2014 for each AI-suggested peak, how far its prominence, width, height, signal-to-noise ratio and peak area are from the thresholds of another peak-detection algorithm.\n\nThis tutorial will show you how to use both switches. Below is a practice chromatogram with 3 AI detections \u2014 one is intentionally wrong. The tutorial will block you from progressing until you have completed the instructions for each step."
+          :"Welcome, and thank you for participating!\n\nIn this task, you will be shown chromatograms \u2014 graphs that display chemical signal intensity over time. An AI algorithm has already attempted to detect peaks in each chromatogram.\n\nYour job is to review each AI-detected peak and decide:\n\u2022 Is this actually a real peak, or a false detection?\n\u2022 If it is a real peak, are the detected start and end boundaries correct?\n\nYou may edit a peak's boundaries if they are wrong, delete false detections, or add peaks the AI missed. Below is a practice chromatogram with 3 AI detections \u2014 one is intentionally wrong. Complete each step of this tutorial before beginning the real task. The tutorial will block you from progressing until you have completed the instructions for each step.",
         task: null,
         isDone: true,
         feedback: null,
@@ -1599,7 +1599,7 @@ function TutorialScreen({ vizMode, onDismiss, onDisplayToggle }) {
     } else {
       allSteps.push({
         title: "Welcome to the Study",
-        instruction: "Welcome, and thank you for participating!\n\nIn this study, you will be shown chromatograms — graphs that display chemical signal intensity over time. A peak is a region where the signal rises above the baseline and then returns.\n\nYour job is to find every peak in each chromatogram and label its start (where the signal begins rising), apex (highest point), and end (where the signal returns to baseline).\n\nBelow is a practice chromatogram. Complete each step of this tutorial before beginning the real task. The tutorial will block you from progressing until you have completed the instructions for each step.",
+        instruction: "Welcome, and thank you for participating!\n\nIn this task, you will be shown chromatograms — graphs that display chemical signal intensity over time. A peak is a region where the signal rises above the baseline and then returns.\n\nYour job is to find every peak in each chromatogram and label its start (where the signal begins rising), apex (highest point), and end (where the signal returns to baseline).\n\nBelow is a practice chromatogram. Complete each step of this tutorial before beginning the real task. The tutorial will block you from progressing until you have completed the instructions for each step.",
         task: null,
         isDone: true,
         feedback: null,
@@ -1652,7 +1652,7 @@ function TutorialScreen({ vizMode, onDismiss, onDisplayToggle }) {
         });
         allSteps.push({
           title: "Understanding the Five Detection Criteria",
-          instruction: "Imagine you are also working with another peak-detection algorithm. That algorithm has a threshold for each of five features of a peak. For each peak the AI suggested, the threshold bars show how far that peak\u2019s features are from the algorithm\u2019s thresholds \u2014 above or below.\n\nThe five features are:\n\n\u2022 Prominence \u2014 how much the peak stands out above the signal around it. A prominent peak rises well above its neighbours; a low-prominence bump barely lifts above the baseline.\n\n\u2022 Width \u2014 how wide the peak is at half its height. Very narrow spikes are often electrical noise or artefacts.\n\n\u2022 Height \u2014 how high the peak apex rises above the baseline.\n\n\u2022 S/N (signal-to-noise ratio) \u2014 how large the peak is compared with the random noise in the baseline around it. A low S/N means the \u201cpeak\u201d could just be noise.\n\n\u2022 Peak Area \u2014 the area under the peak above the baseline. A real peak has meaningful area; a narrow noise spike has very little, even if it looks tall.\n\nYou decide whether each detection is a real peak \u2014 the bars are extra information to help you.\n\nThe next step shows you how to read the bars.",
+          instruction: "Imagine you are working with a peak-detection algorithm. This algorithm has a threshold for each of five features of a peak. For each peak the AI suggested, the threshold bars show how far that peak\u2019s features are from the algorithm\u2019s thresholds \u2014 above or below.\n\nThe five features are:\n\n\u2022 Prominence \u2014 how much the peak stands out above the signal around it. A prominent peak rises well above its neighbours; a low-prominence bump barely lifts above the baseline.\n\n\u2022 Width \u2014 how wide the peak is at half its height. Very narrow spikes are often electrical noise or artefacts.\n\n\u2022 Height \u2014 how high the peak apex rises above the baseline.\n\n\u2022 S/N (signal-to-noise ratio) \u2014 how large the peak is compared with the random noise in the baseline around it. A low S/N means the \u201cpeak\u201d could just be noise.\n\n\u2022 Peak Area \u2014 the area under the peak above the baseline. A real peak has meaningful area; a narrow noise spike has very little, even if it looks tall.\n\nYou decide whether each detection is a real peak \u2014 the bars are extra information to help you.\n\nThe next step shows you how to read the bars.",
           task: null,
           isDone: true,
           feedback: null,
@@ -5013,44 +5013,44 @@ const POST_QUESTIONNAIRE = {
     { id: "post_q1_approach_change", required: true,
       text: "How did having the AI-generated peak tags change the way you approached the task (compared to the zoom study)?",
       subQuestions: [
-        { id: "post_q1a_inspect_differently", required: false, text: "Did you inspect the chromatogram differently than when you were tagging without AI?" },
-        { id: "post_q1b_more_or_less_attention", required: false, text: "Were there things you paid more or less attention to?" },
+        { id: "post_q1a_inspect_differently", required: true, text: "Did you inspect the chromatogram differently than when you were tagging without AI?" },
+        { id: "post_q1b_more_or_less_attention", required: true, text: "Were there things you paid more or less attention to?" },
       ] },
     { id: "post_q2_accept_or_question", required: true,
       text: "How did you decide whether to accept or question an AI-generated tag?",
       subQuestions: [
-        { id: "post_q2a_visual_suspicion", required: false, text: "Was there something visually that made you suspicious?" },
-        { id: "post_q2b_peaks_double_checked", required: false, text: "Were there particular kinds of peaks where you were more likely to double-check the AI?" },
+        { id: "post_q2a_visual_suspicion", required: true, text: "Was there something visually that made you suspicious?" },
+        { id: "post_q2b_peaks_double_checked", required: true, text: "Were there particular kinds of peaks where you were more likely to double-check the AI?" },
       ] },
     { id: "post_q3_more_information", required: true,
       text: "Were there times when you wanted more information before deciding whether the AI was correct?",
       subQuestions: [
-        { id: "post_q3a_example", required: false, text: "Can you remember a particular example?" },
-        { id: "post_q3b_trying_to_determine", required: false, text: "What were you trying to determine?" },
-        { id: "post_q3c_helpful_information", required: false, text: "What information would have helped you make that decision?" },
+        { id: "post_q3a_example", required: true, text: "Can you remember a particular example?" },
+        { id: "post_q3b_trying_to_determine", required: true, text: "What were you trying to determine?" },
+        { id: "post_q3c_helpful_information", required: true, text: "What information would have helped you make that decision?" },
       ] },
     { id: "post_q4_confidence_usefulness", required: true,
       text: "You had the option to view the AI’s confidence. How useful was that information?",
       subQuestions: [
-        { id: "post_q4a_when_looked", required: false, text: "When, if ever, did you look at it?" },
-        { id: "post_q4b_what_it_told_you", required: false, text: "What did the confidence value tell you?" },
-        { id: "post_q4c_changed_actions", required: false, text: "Did it ever change what you did?" },
-        { id: "post_q4d_low_confidence_point", required: false, text: "Was there a point at which the confidence was low enough that you felt you needed to inspect the peak more carefully?" },
-        { id: "post_q4e_high_confidence_point", required: false, text: "Was there a point at which it was high enough that you were comfortable accepting the AI’s judgment?" },
+        { id: "post_q4a_when_looked", required: true, text: "When, if ever, did you look at it?" },
+        { id: "post_q4b_what_it_told_you", required: true, text: "What did the confidence value tell you?" },
+        { id: "post_q4c_changed_actions", required: true, text: "Did it ever change what you did?" },
+        { id: "post_q4d_low_confidence_point", required: true, text: "Was there a point at which the confidence was low enough that you felt you needed to inspect the peak more carefully?" },
+        { id: "post_q4e_high_confidence_point", required: true, text: "Was there a point at which it was high enough that you were comfortable accepting the AI’s judgment?" },
       ] },
     { id: "post_q5_parameter_usefulness", required: true,
       text: "You also had the option to view the parameter/threshold information. How useful was that?",
       subQuestions: [
-        { id: "post_q5a_used_to_understand", required: false, text: "What did you use it to understand?" },
-        { id: "post_q5b_presentation_clarity", required: false, text: "Was the information presented in a way that made sense to you?" },
-        { id: "post_q5c_important_parameters", required: false, text: "Were there particular parameters that mattered more than others?" },
-        { id: "post_q5d_changed_decision", required: false, text: "Did seeing that information ever change your decision?" },
+        { id: "post_q5a_used_to_understand", required: true, text: "What did you use it to understand?" },
+        { id: "post_q5b_presentation_clarity", required: true, text: "Was the information presented in a way that made sense to you?" },
+        { id: "post_q5c_important_parameters", required: true, text: "Were there particular parameters that mattered more than others?" },
+        { id: "post_q5d_changed_decision", required: true, text: "Did seeing that information ever change your decision?" },
       ] },
     { id: "post_q6_confidence_vs_parameters", required: true,
       text: "Between confidence and the parameter information, were there situations where you preferred one over the other? Why?" },
     { id: "post_q7_missing_explanation", required: true,
       text: "Was there anything you wanted to know about an AI-generated tag that neither of these explanations told you?" },
-    { id: "post_q8_comments", required: false,
+    { id: "post_q8_comments", required: true,
       text: "Do you have any comments or questions for us?" },
   ],
 };
@@ -5352,13 +5352,13 @@ function TaskBreakScreen({ nextTaskLabel, detail, onProceed, href, onLinkClick, 
       <div style={{ maxWidth: 560, width: "100%", padding: 32 }}>
         <div style={{ textAlign: "center", marginBottom: 20 }}>
           <div style={{ fontSize: 56, color: "#059669", lineHeight: 1, marginBottom: 12 }}>&#10003;</div>
-          <h1 style={{ fontSize: 26, fontWeight: 800, color: "#059669", margin: "0 0 6px" }}>Your responses were uploaded.</h1>
+          <h1 style={{ fontSize: 26, fontWeight: 800, color: "#059669", margin: "0 0 6px" }}>Your 2nd task responses were uploaded.</h1>
           <p style={{ fontSize: 15, color: "#64748b", margin: 0 }}>Thank you!</p>
         </div>
 
         <div style={{ background: "#fff", borderRadius: 14, border: "1px solid #e5e7eb", padding: "22px 26px", marginBottom: 16, boxShadow: "0 2px 12px rgba(0,0,0,.05)" }}>
           <p style={{ margin: "0 0 10px", fontSize: 15, color: "#1e293b", lineHeight: 1.6, fontWeight: 700 }}>
-            You may take a break before proceeding to the {nextTaskLabel} if you need one.
+            You may take a 10 minute break before proceeding to the {nextTaskLabel} if you need one.
           </p>
           {detail && <p style={{ margin: 0, fontSize: 14, color: "#475569", lineHeight: 1.6 }}>{detail}</p>}
         </div>
@@ -6047,7 +6047,7 @@ function StudyFlow({ session, resume = null }) {
   // ── user_toggle phases ──
   if (phase === "post_questionnaire") {
     return (
-      <FreeTextQuestionnaire config={POST_QUESTIONNAIRE} submitLabel="Submit questionnaire" onComplete={handlePostQuestionnaireDone}
+      <FreeTextQuestionnaire config={POST_QUESTIONNAIRE} submitLabel="Submit questionnaire responses" onComplete={handlePostQuestionnaireDone}
         initialDraft={resume?.postDraft} restored={!!resume?.postDraft}
         onDraftChange={(draft) => saveToggleProgress({ postDraft: draft })} />
     );
